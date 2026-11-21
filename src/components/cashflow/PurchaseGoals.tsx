@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowLeft, BarChart3, Calculator, ChevronLeft, ChevronRight, LockKeyhole, Save } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { getSectorGoals, saveSectorGoals, validateGoalsAccess } from "@/lib/sectorGoals.functions";
@@ -115,10 +115,10 @@ function GoalsContent({ password }: { password: string }) {
   const migrate = useServerFn(saveSectorGoals);
   const [migrationChecked, setMigrationChecked] = useState(false);
   const [migrationError, setMigrationError] = useState(false);
+  const migrationTask = useRef<Promise<void> | null>(null);
   useEffect(() => {
     let active = true;
     const transfer = async () => {
-      try {
         const raw = localStorage.getItem(LEGACY_GOALS_KEY);
         if (raw) {
           await migrate({ data: { password, goals: parseLegacyGoals(raw), migrate: true } });
@@ -126,10 +126,11 @@ function GoalsContent({ password }: { password: string }) {
           await client.invalidateQueries();
           toast.success("Metas antigas transferidas para o servidor com sucesso.");
         }
-        if (active) setMigrationChecked(true);
-      } catch { if (active) { setMigrationError(true); toast.error("Não foi possível transferir as metas antigas. Os dados do navegador foram preservados."); } }
     };
-    void transfer();
+    migrationTask.current ??= transfer();
+    void migrationTask.current.then(() => { if (active) setMigrationChecked(true); }).catch(() => {
+      if (active) { setMigrationError(true); toast.error("Não foi possível transferir as metas antigas. Os dados do navegador foram preservados."); }
+    });
     return () => { active = false; };
   }, [client, migrate, password]);
   return (
