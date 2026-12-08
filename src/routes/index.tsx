@@ -288,7 +288,9 @@ function HomePage() {
   }, [simulationMode, paymentDates, terms, purchase, today, grouped, configuredBudgetMap, octoberTighteningFactor, octoberBudgetBlocked]);
   const dueDates = allDueDates;
   const approvedScenarios = approvedConfirmationScenarios(dueDates);
-  const selectedMonthMissingBudget = (configuredBudgetMap.get(selectedFlowMonth) ?? 0) <= 0;
+  // Enquanto o Supabase responde, não há como saber se o mês está cadastrado: não mostrar "não cadastrado" nem zeros.
+  const budgetsLoading = auditBudgets.isPending;
+  const selectedMonthMissingBudget = !budgetsLoading && (configuredBudgetMap.get(selectedFlowMonth) ?? 0) <= 0;
   const selectedMonthBudgetMessage = missingBudgetMessage(selectedFlowMonth);
 
   const confirmMutation = useMutation({ mutationFn: confirmPurchases });
@@ -687,7 +689,7 @@ function HomePage() {
                 <div className="summary-card"><span>Total de débitos importados</span><strong>{money(monthlyBudgetSummary.totalDebitCents / 100)}</strong></div>
                 <div className="summary-card"><span>Saldo do orçamento</span><strong className={monthlyBudgetSummary.remainingBudgetCents > 0 ? "green-text" : "red-text"}>{money(monthlyBudgetSummary.remainingBudgetCents / 100)}</strong></div>
               </div>
-              {!monthlyBudgetSummary.budgetConfigured ? <p className="muted"><strong>{missingBudgetMessage(selectedFlowMonth)}</strong></p> : monthlyBudgetSummary.totalDebitCents > monthlyBudgetSummary.budgetCents && <p className="red-text"><strong>Orçamento do mês ultrapassado em {money((monthlyBudgetSummary.totalDebitCents - monthlyBudgetSummary.budgetCents) / 100)}.</strong> Todos os livres foram zerados.</p>}
+              {budgetsLoading ? <p className="muted">Carregando orçamento…</p> : !monthlyBudgetSummary.budgetConfigured ? <p className="muted"><strong>{missingBudgetMessage(selectedFlowMonth)}</strong></p> : monthlyBudgetSummary.totalDebitCents > monthlyBudgetSummary.budgetCents && <p className="red-text"><strong>Orçamento do mês ultrapassado em {money((monthlyBudgetSummary.totalDebitCents - monthlyBudgetSummary.budgetCents) / 100)}.</strong> Todos os livres foram zerados.</p>}
               <p className="muted">Conferência: folga diária total {money(grouped.filter((row) => row.date.startsWith(monthlyBudgetSummary.date.slice(0, 7))).reduce((sum, row) => sum + row.monthlyDay.freeCents, 0) / 100)} de um máximo mensal de {money(Math.min(monthlyBudgetSummary.remainingBudgetCents, monthlyBudgetSummary.goalFreeCents) / 100)}.</p>
             </section>
             <section className="card buyer-flow-budget-card">
@@ -813,7 +815,7 @@ function HomePage() {
                     </div>
                   ))}
                   {!visibleGrouped.length && (
-                    <div className="empty">Nenhum débito importado. Acesse “Importar Planilha” para começar.</div>
+                    <div className="empty">{sharedFlow.isPending ? "Carregando débitos…" : "Nenhum débito importado. Acesse “Importar Planilha” para começar."}</div>
                   )}
                 </div>
               </section>
