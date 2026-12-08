@@ -48,8 +48,8 @@ export const listCashFlowMonthBudgets = createServerFn({ method: "GET" }).handle
 export const savePurchaseMonthPlan = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ password: z.string(), month: z.enum(FLOW_MONTHS), budgetCents: z.number().int().positive(), shares: z.array(z.number().nonnegative()).length(3) }).parse(data))
   .handler(async ({ data }) => {
-    const { isPurchaseAccessGranted } = await import("./purchaseRules");
-    if (!isPurchaseAccessGranted(data.password)) throw new Error("Senha incorreta.");
+    const { isAccessGranted } = await import("./access.server");
+    if (!isAccessGranted(data.password)) throw new Error("Senha incorreta.");
     if (data.month === "2026-11" || data.month === "2026-12") throw new Error("Os valores atuais de novembro e dezembro estão preservados.");
     const amounts = allocateBudgetCents(data.budgetCents, data.shares);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -163,8 +163,8 @@ export const listAuditEvents = createServerFn({ method: "POST" })
     z.object({ password: z.string(), limit: z.number().int().min(1).max(200).default(100) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const { isPurchaseAccessGranted } = await import("./purchaseRules");
-    if (!isPurchaseAccessGranted(data.password)) {
+    const { isAccessGranted } = await import("./access.server");
+    if (!isAccessGranted(data.password)) {
       throw new Error("Senha incorreta.");
     }
     const { recentAuditEvents } = await import("./cashflow.server");
@@ -174,8 +174,8 @@ export const listAuditEvents = createServerFn({ method: "POST" })
 export const getImportComparison = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ password: z.string() }).parse(data))
   .handler(async ({ data }) => {
-    const { isPurchaseAccessGranted } = await import("./purchaseRules");
-    if (!isPurchaseAccessGranted(data.password)) {
+    const { isAccessGranted } = await import("./access.server");
+    if (!isAccessGranted(data.password)) {
       throw new Error("Senha incorreta.");
     }
     const { importComparison } = await import("./cashflow.server");
@@ -183,8 +183,8 @@ export const getImportComparison = createServerFn({ method: "POST" })
   });
 
 function requireAuditPassword(password: string) {
-  return import("./purchaseRules").then(({ isPurchaseAccessGranted }) => {
-    if (!isPurchaseAccessGranted(password)) {
+  return import("./access.server").then(({ isAccessGranted }) => {
+    if (!isAccessGranted(password)) {
       throw new Error("Senha incorreta.");
     }
   });
@@ -230,8 +230,8 @@ export const listDailySales = createServerFn({ method: "GET" }).handler(async ()
 export const saveDailySale = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ password: z.string(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), salesCents: z.number().int().min(0) }).parse(data))
   .handler(async ({ data }) => {
-    const { isPurchaseAccessGranted } = await import("./purchaseRules");
-    if (!isPurchaseAccessGranted(data.password)) throw new Error("Senha incorreta.");
+    const { isAccessGranted } = await import("./access.server");
+    if (!isAccessGranted(data.password)) throw new Error("Senha incorreta.");
     const { listCashFlowMonthBudgets: plans, saveDailySale: save } = await import("./cashflow.server");
     const month = data.date.slice(0, 7);
     if (!(await plans()).some((plan) => plan.month === month && plan.budgetCents > 0)) throw new Error("Cadastre a dotação do mês antes de registrar vendas.");
@@ -242,8 +242,8 @@ export const saveDailySale = createServerFn({ method: "POST" })
 export const saveGoalMonthPlan = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ password: z.string(), month: z.string().regex(/^2027-(0[1-9]|1[0-2])$/), salesCents: z.number().int().positive(), cmvPercent: z.number().positive().max(100) }).parse(data))
   .handler(async ({ data }) => {
-    const { isPurchaseAccessGranted } = await import("./purchaseRules");
-    if (!isPurchaseAccessGranted(data.password)) throw new Error("Senha incorreta.");
+    const { isAccessGranted } = await import("./access.server");
+    if (!isAccessGranted(data.password)) throw new Error("Senha incorreta.");
     const { listCashFlowMonthBudgets: plans, insertAuditEvent } = await import("./cashflow.server");
     const all = await plans();
     const existing = all.find((plan) => plan.month === data.month)?.buyerParticipations;

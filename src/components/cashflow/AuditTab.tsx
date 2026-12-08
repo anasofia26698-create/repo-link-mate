@@ -9,13 +9,12 @@ import {
   listKnownIpUsers,
   saveKnownIpUser,
 } from "@/lib/cashflow.functions";
-import { isPurchaseAccessGranted } from "@/lib/purchaseRules";
+import { validateGoalsAccess } from "@/lib/sectorGoals.functions";
 import { dateBR, money } from "./format";
 import { BUYERS } from "@/lib/buyerRules";
 import { getBuyerMonthlyOverview } from "@/lib/buyer.functions";
 import { listAuditPurchaseBudgets, listCashFlow } from "@/lib/cashflow.functions";
 
-const AUDIT_PASSWORD = "2606";
 
 function auditEventLabel(type: string) {
   return type === "confirmation"
@@ -82,21 +81,21 @@ export function AuditTab() {
 
   const audit = useQuery({
     queryKey: ["audit-events"],
-    queryFn: () => listAuditEvents({ data: { password: AUDIT_PASSWORD, limit: 100 } }),
+    queryFn: () => listAuditEvents({ data: { password, limit: 100 } }),
     enabled: unlocked,
     refetchInterval: 60_000,
     refetchIntervalInBackground: true,
   });
   const comparison = useQuery({
     queryKey: ["audit-import-comparison"],
-    queryFn: () => getImportComparison({ data: { password: AUDIT_PASSWORD } }),
+    queryFn: () => getImportComparison({ data: { password } }),
     enabled: unlocked,
     refetchInterval: 60_000,
     refetchIntervalInBackground: true,
   });
   const knownUsers = useQuery({
     queryKey: ["known-ip-users"],
-    queryFn: () => listKnownIpUsers({ data: { password: AUDIT_PASSWORD } }),
+    queryFn: () => listKnownIpUsers({ data: { password } }),
     enabled: unlocked,
   });
   const buyerOverview = useQuery({ queryKey: ["audit-buyer-monthly-overview"], queryFn: () => getBuyerMonthlyOverview(), enabled: unlocked });
@@ -124,7 +123,7 @@ export function AuditTab() {
       return;
     }
     saveMutation.mutate(
-      { data: { password: AUDIT_PASSWORD, ipAddress: identifyingIp, userName: name } },
+      { data: { password, ipAddress: identifyingIp, userName: name } },
       {
         onSuccess: () => {
           toast.success(`IP identificado como ${name}.`);
@@ -144,7 +143,7 @@ export function AuditTab() {
       return;
     }
     saveMutation.mutate(
-      { data: { password: AUDIT_PASSWORD, ipAddress: ip, userName: name } },
+      { data: { password, ipAddress: ip, userName: name } },
       {
         onSuccess: () => {
           toast.success("IP cadastrado com sucesso.");
@@ -164,7 +163,7 @@ export function AuditTab() {
       return;
     }
     saveMutation.mutate(
-      { data: { password: AUDIT_PASSWORD, ipAddress: user.ipAddress, userName: name } },
+      { data: { password, ipAddress: user.ipAddress, userName: name } },
       {
         onSuccess: () => {
           toast.success("Nome atualizado.");
@@ -177,7 +176,7 @@ export function AuditTab() {
 
   const removeKnown = (id: number) => {
     removeMutation.mutate(
-      { data: { password: AUDIT_PASSWORD, id } },
+      { data: { password, id } },
       {
         onSuccess: () => {
           toast.success("IP removido da lista de usuários conhecidos.");
@@ -211,12 +210,13 @@ export function AuditTab() {
         <h2>Auditoria protegida</h2>
         <p>Informe a senha para consultar IPs, acessos, importações e confirmações registradas.</p>
         <form
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
-            if (isPurchaseAccessGranted(password)) {
+            try {
+              await validateGoalsAccess({ data: { password } });
               setUnlocked(true);
-            } else {
-              toast.error("Senha incorreta.");
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : "Não foi possível verificar a senha.");
             }
           }}
         >

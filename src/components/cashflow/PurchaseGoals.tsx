@@ -336,7 +336,7 @@ export function PurchasesDashboardTab() {
     refetchIntervalInBackground: true,
   });
   const periods = useMemo(() => {
-    const fixed = ["2026-09", "2026-10", "2026-11", "2026-12", "2027-01"];
+    const fixed = ["2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06", "2027-07"];
     const imported = (overview.data?.payments ?? []).map((item) => item.date.slice(0, 7));
     const cashFlowMonths = (sharedFlow.data ?? []).filter((item) => item.source === "imported").map((item) => item.date.slice(0, 7));
     const configured = (overview.data?.budgets ?? []).map((item) => item.period);

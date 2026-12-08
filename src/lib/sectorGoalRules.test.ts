@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseLegacyGoals, sectorGoalBudgetCents } from "./sectorGoalRules";
-import { isPurchaseAccessGranted } from "./purchaseRules";
+import { passwordMatches } from "./accessRules";
 
 describe("persisted sector goals", () => {
   it("preserves every legacy field", () => {
@@ -11,9 +11,11 @@ describe("persisted sector goals", () => {
   it("rejects malformed legacy records instead of losing local data", () => {
     expect(() => parseLegacyGoals('[{"sector":"Ético"}]')).toThrow();
   });
-  it("accepts only the unchanged access password", () => {
-    expect(isPurchaseAccessGranted("2606")).toBe(true);
-    expect(isPurchaseAccessGranted("2607")).toBe(false);
-    expect(isPurchaseAccessGranted("")).toBe(false);
+  it("accepts only the configured access password", () => {
+    expect(passwordMatches("segredo-teste", "segredo-teste")).toBe(true);
+    expect(passwordMatches("  segredo-teste ", "segredo-teste")).toBe(true);
+    expect(passwordMatches("errada", "segredo-teste")).toBe(false);
+    expect(passwordMatches("", "segredo-teste")).toBe(false);
+    expect(passwordMatches("qualquer", undefined)).toBe(false);
   });
 });

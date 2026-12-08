@@ -6,7 +6,6 @@ import { LockKeyhole, ShieldAlert, Upload } from "lucide-react";
 import {
   BUYERS,
   BUYER_BUSINESS_RULES,
-  isBuyerModuleAccessGranted,
   matchBuyer,
   type Buyer,
 } from "@/lib/buyerRules";
@@ -33,13 +32,8 @@ function BuyerPasswordGate({ area, onUnlock }: { area: BuyerArea; onUnlock: (pas
       <form
         onSubmit={async (event) => {
           event.preventDefault();
-          if (area === "metas") {
-            try { await validate({ data: { password } }); onUnlock(password); }
-            catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível verificar a senha."); }
-            return;
-          }
-          if (isBuyerModuleAccessGranted(password)) onUnlock(password.trim());
-          else toast.error("Senha incorreta.");
+          try { await validate({ data: { password } }); onUnlock(password.trim()); }
+          catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível verificar a senha."); }
         }}
       >
         <label>
