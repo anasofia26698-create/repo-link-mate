@@ -1,6 +1,6 @@
 ---
 description: Triar issues abertas do GitHub: sugerir labels, prioridade e resumo
-allowed-tools: Bash(gh issue list:*), Bash(gh issue view:*), Bash(gh label list:*), Bash(gh issue edit:*), Bash(gh issue comment:*)
+allowed-tools: Bash(gh issue list:*), Bash(gh issue view:*), Bash(gh label list:*)
 ---
 
 Faça a triagem das issues abertas de `anasofia26698-create/repo-link-mate`.

@@ -1,7 +1,7 @@
 ---
 description: Revisar um pull request do repo-link-mate com foco em dinheiro, segurança e regras do AGENTS.md
 argument-hint: <número do PR>
-allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr checks:*), Bash(gh pr list:*), Bash(gh pr review:*), Bash(gh pr comment:*), Bash(git diff:*), Bash(git log:*), Bash(npm run lint:*), Bash(npm run build:*)
+allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr checks:*), Bash(gh pr list:*), Bash(git diff:*), Bash(git log:*), Bash(npm run lint:*), Bash(npm run build:*)
 ---
 
 Revise o PR $ARGUMENTS de `anasofia26698-create/repo-link-mate`.

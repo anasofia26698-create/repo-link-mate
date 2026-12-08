@@ -14,7 +14,7 @@ Site de fluxo de caixa e compras (TanStack Start + React 19 + Drizzle + Postgres
 ## Comandos úteis
 
 ```sh
-npm i             # instalar dependências
+npm i             # instalar dependências (o projeto tem bun.lock; não commitar package-lock.json)
 npm run dev       # servidor de desenvolvimento (vite dev)
 npm run build     # build de produção
 npm run lint      # eslint
