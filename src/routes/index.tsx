@@ -808,7 +808,7 @@ function HomePage() {
                       </div>
                       <div className="timeline-value">
                         <strong className={row.isFrozen ? "muted" : row.exceeded ? "red-text" : row.limit - row.debit > 0.004 ? "green-text" : "muted"}>{money(row.debit)}</strong>
-                          <span>{row.isFrozen ? "BLOQUEADO — Fluxo congelado em setembro" : row.budgetBlocked ? `BLOQUEADO — Orçamento do mês ultrapassado em ${money(row.budgetExceededCents / 100)}` : row.exceeded ? "Limite do dia ultrapassado" : `${money(row.limit - row.debit)} livres`}</span>
+                          <span>{row.isFrozen ? "BLOQUEADO — Fluxo congelado em setembro" : row.budgetBlocked ? `BLOQUEADO — Orçamento do mês ultrapassado em ${money(row.budgetExceededCents / 100)}` : row.exceeded ? `Limite do dia ultrapassado em ${money(Math.max(0, row.debit - row.limit))}` : `${money(row.limit - row.debit)} livres`}</span>
                       </div>
                     </div>
                   ))}

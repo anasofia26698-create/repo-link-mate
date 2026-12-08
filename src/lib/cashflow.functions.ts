@@ -240,7 +240,7 @@ export const saveDailySale = createServerFn({ method: "POST" })
 
 /** Cadastro de Metas: venda mensal × % CMV salvo vira a dotação; participações seguem as de dezembro/2026. */
 export const saveGoalMonthPlan = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ password: z.string(), month: z.literal("2027-01"), salesCents: z.number().int().positive(), cmvPercent: z.number().positive().max(100) }).parse(data))
+  .inputValidator((data: unknown) => z.object({ password: z.string(), month: z.string().regex(/^2027-(0[1-9]|1[0-2])$/), salesCents: z.number().int().positive(), cmvPercent: z.number().positive().max(100) }).parse(data))
   .handler(async ({ data }) => {
     const { isPurchaseAccessGranted } = await import("./purchaseRules");
     if (!isPurchaseAccessGranted(data.password)) throw new Error("Senha incorreta.");

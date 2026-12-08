@@ -243,7 +243,7 @@ export function AuditTab() {
       <section className="card buyer-reconciliation-audit-card">
         <div className="card-heading">
           <div><h2>Reconciliação por comprador — {monthLabel(reconciliationMonth)}</h2><p>Valores comparados entre o Dashboard de Compras, a Importar Planilha e o cartão mensal.</p></div>
-          <label>Período<select value={reconciliationMonth} onChange={(event) => setReconciliationMonth(event.target.value)}>{["2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02"].map((month) => <option key={month} value={month}>{monthLabel(month)}</option>)}</select></label>
+          <label>Período<select value={reconciliationMonth} onChange={(event) => setReconciliationMonth(event.target.value)}>{["2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06", "2027-07"].map((month) => <option key={month} value={month}>{monthLabel(month)}</option>)}</select></label>
         </div>
         <div className="purchase-kpis buyer-reconciliation-audit-kpis">
           {reconciliation.rows.map((row) => <div className="summary-card" key={row.buyer}><span>{row.buyer}</span><small>Orçamento: {money(row.budgetCents / 100)}</small><small>Compras: {money(row.boughtCents / 100)}</small><strong className={row.balanceCents >= 0 ? "green-text" : "red-text"}>{row.balanceCents >= 0 ? `Saldo ${money(row.balanceCents / 100)}` : `Estourou em ${money(Math.abs(row.balanceCents) / 100)}`}</strong></div>)}
