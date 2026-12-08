@@ -33,3 +33,6 @@ dist-ssr
 
 # Claude local
 .claude/settings.local.json
+
+# Variaveis de ambiente locais
+.env
