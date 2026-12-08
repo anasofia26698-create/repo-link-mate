@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isCriticalDate } from "./buyerRules";
+import { listBuyerGoalConfigs } from "./buyer.server";
 import { isGoalMonthEnabled } from "./goalMonthRules";
 import { missingBudgetMessage, purchaseRejection } from "./purchaseValidation";
 import { setRegisteredDailySales, getAutomaticRecoveryForDate, getAutomaticRecoverySummary, getPurchaseLimitForDate, OCTOBER_BASE_BUDGET_CENTS, OCTOBER_TIGHTENING_FACTOR, OCTOBER_TIGHTENING_THRESHOLD } from "./simulationRules";
@@ -337,7 +338,19 @@ async function savedPurchaseBudgets(): Promise<Record<string, number>> {
   if (error) throw new Error(error.message);
   const budgets: Record<string, number> = { ...AUDIT_PURCHASE_BUDGETS };
   for (const row of data ?? []) budgets[String(row.month)] = Number(row.budget_cents);
+  for (const [month, totalCents] of await buyerTotalsByMonth()) budgets[month] = totalCents;
   return budgets;
+}
+
+/** Soma das dotações dos compradores por mês (mesma fonte do Dashboard de Compras), a partir de janeiro/2027. */
+async function buyerTotalsByMonth(): Promise<Map<string, number>> {
+  const configs = await listBuyerGoalConfigs();
+  const totals = new Map<string, number>();
+  for (const config of configs) {
+    if (config.period < "2027-01") continue;
+    totals.set(config.period, (totals.get(config.period) ?? 0) + config.monthlyCents);
+  }
+  return totals;
 }
 
 export async function listAuditPurchaseBudgets() {
@@ -359,7 +372,12 @@ export async function listCashFlowMonthBudgets(): Promise<CashFlowMonthBudget[]>
     .select("month,budget_cents,buyer_participations")
     .order("month", { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => ({ month: String(row.month), budgetCents: isGoalMonthEnabled(row.month, Number(row.budget_cents), savedSales.get(row.month) ?? 0) ? Number(row.budget_cents) : 0, buyerParticipations: row.buyer_participations as Record<string, number> | undefined }));
+  const buyerTotals = await buyerTotalsByMonth();
+  return (data ?? []).map((row) => {
+    const month = String(row.month);
+    const budgetCents = buyerTotals.get(month) ?? Number(row.budget_cents);
+    return { month, budgetCents: isGoalMonthEnabled(month, budgetCents, savedSales.get(month) ?? 0) ? budgetCents : 0, buyerParticipations: row.buyer_participations as Record<string, number> | undefined };
+  });
 }
 
 export async function saveCashFlowMonthBudget(month: string, budgetCents: number): Promise<CashFlowMonthBudget> {

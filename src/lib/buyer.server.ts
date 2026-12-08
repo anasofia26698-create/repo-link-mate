@@ -181,7 +181,22 @@ export async function saveBuyerBudget(input: { period: string; buyer: string; mo
       { onConflict: "period,buyer" },
     );
   if (error) throw new Error(error.message);
+  await syncCashFlowMonthBudget(input.period);
   return listBuyerBudgets();
+}
+
+/**
+ * Mantém cash_flow_month_budgets igual à soma das dotações dos compradores do mês.
+ * Essa tabela é a usada pela auditoria, pelo fluxo de caixa e pela validação de confirmação.
+ * Novembro e dezembro de 2026 não são alterados (meses preservados).
+ */
+export async function syncCashFlowMonthBudget(period: string): Promise<void> {
+  if (period < "2027-01") return;
+  const configs = await listBuyerGoalConfigs(period);
+  if (!configs.length) return;
+  const totalCents = configs.reduce((sum, config) => sum + config.monthlyCents, 0);
+  const { error } = await supabaseAdmin.from("cash_flow_month_budgets").update({ budget_cents: totalCents }).eq("month", period);
+  if (error) throw new Error(error.message);
 }
 
 export async function applyProportionalBudgetReduction(input: { period: string; reductionCents: number }): Promise<BuyerBudget[]> {
