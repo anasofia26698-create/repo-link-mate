@@ -527,14 +527,6 @@ function HomePage() {
                 <h1>Fluxo de Caixa</h1>
                 <p className="subheading">Simule compras futuras com os débitos importados.</p>
               </div>
-              <div className="period-control">
-                <label>
-                  Mês do fluxo
-                  <select aria-label="Mês do fluxo" value={selectedFlowMonth} onChange={(event) => changeFlowMonth(event.target.value)}>
-                    {FLOW_MONTHS.map((month) => <option key={month} value={month}>{FLOW_MONTH_LABELS[month]}</option>)}
-                  </select>
-                </label>
-              </div>
             </div>
             <div className={simulated ? "sim-layout has-simulation" : "sim-layout"}>
               <aside className="card simulator simulator-large">
@@ -543,7 +535,6 @@ function HomePage() {
                     <h2>Simulador de compra</h2>
                     <p>Escolha prazos em dias ou informe diretamente as datas de pagamento. O valor será dividido entre as parcelas.</p>
                   </div>
-                  <span className="sim-badge">SIMULAR</span>
                 </div>
                 <div className="form-stack">
                   <label>
@@ -675,6 +666,14 @@ function HomePage() {
                   {confirmationBlock && <p className="red-text" role="alert">{confirmationBlock}</p>}
                 </section>
               )}
+            </div>
+            <div className="period-control">
+              <label>
+                Mês do fluxo
+                <select aria-label="Mês do fluxo" value={selectedFlowMonth} onChange={(event) => changeFlowMonth(event.target.value)}>
+                  {FLOW_MONTHS.map((month) => <option key={month} value={month}>{FLOW_MONTH_LABELS[month]}</option>)}
+                </select>
+              </label>
             </div>
             <section className="card monthly-budget-summary">
               <div className="card-heading">
