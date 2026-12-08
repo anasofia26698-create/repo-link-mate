@@ -17,7 +17,7 @@ export const MONTHLY_PURCHASE_BUDGETS_CENTS: Readonly<Record<string, number>> = 
   "2026-10": 198260300,
   "2026-11": 189146900,
   "2026-12": 197436800,
-  "2027-01": 196558400,
+  "2027-01": 139999980,
   "2027-02": 175261300,
 };
 
