@@ -27,6 +27,7 @@ export type Database = {
           user_email: string | null
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           details?: string | null
@@ -62,6 +63,7 @@ export type Database = {
           period: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer: string
           created_at?: string
@@ -86,17 +88,18 @@ export type Database = {
           cmv_percent: number
           created_at: string
           id: number
-          ips: Json
+          ips: NonNullable<Json>
           period: string
           sales_cents: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer: string
           cmv_percent?: number
           created_at?: string
           id?: never
-          ips?: Json
+          ips?: NonNullable<Json>
           period: string
           sales_cents?: number
           updated_at?: string
@@ -106,7 +109,7 @@ export type Database = {
           cmv_percent?: number
           created_at?: string
           id?: never
-          ips?: Json
+          ips?: NonNullable<Json>
           period?: string
           sales_cents?: number
           updated_at?: string
@@ -121,6 +124,7 @@ export type Database = {
           ip_address: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer: string
           created_at?: string
@@ -147,6 +151,7 @@ export type Database = {
           import_batch: string | null
           source: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           buyer: string
@@ -176,6 +181,7 @@ export type Database = {
           id: number
           source: string
         }
+        ComputedFields: never
         Insert: {
           audit_event_id?: number | null
           created_at?: string
@@ -209,6 +215,7 @@ export type Database = {
           id: number
           import_run_id: number
         }
+        ComputedFields: never
         Insert: {
           date: string
           debit_cents: number
@@ -243,6 +250,7 @@ export type Database = {
           period_start: string
           total_debit_cents: number
         }
+        ComputedFields: never
         Insert: {
           audit_event_id?: number | null
           created_at?: string
@@ -282,6 +290,7 @@ export type Database = {
           month: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           budget_cents: number
           buyer_participations?: Json | null
@@ -302,6 +311,7 @@ export type Database = {
           sales_cents: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           date: string
           sales_cents: number
@@ -322,6 +332,7 @@ export type Database = {
           updated_at: string
           user_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -346,6 +357,7 @@ export type Database = {
           period: string
           sales_cents: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -370,6 +382,7 @@ export type Database = {
           total_cents: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           open_cents?: number
           paid_cents?: number
@@ -398,6 +411,7 @@ export type Database = {
           turnover: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cmv?: number
           coverage?: number
