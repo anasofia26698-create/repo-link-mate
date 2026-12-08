@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { GOAL_MONTHS, goalMonthAmounts, previousGoalMonths, isGoalMonthEnabled } from "./goalMonthRules";
+import { GOAL_MONTHS, goalMonthAmounts, previousGoalMonths, isGoalMonthEnabled, isMonthBudgetEnabled } from "./goalMonthRules";
+
+describe("orçamento do Fluxo por mês", () => {
+  it("shows January when buyer budgets exist, even if the sales row sums to zero", () => {
+    expect(isMonthBudgetEnabled("2027-01", 134599980, 0, true)).toBe(true);
+  });
+  it("keeps January hidden with no buyer budget and no saved sales", () => {
+    expect(isMonthBudgetEnabled("2027-01", 60000000, 0, false)).toBe(false);
+  });
+  it("does not show a month outside the goal window even with buyer budgets", () => {
+    expect(isMonthBudgetEnabled("2028-01", 60000000, 0, true)).toBe(false);
+  });
+});
 
 describe("monthly buyer goals", () => {
   const shares = [40.61, 32.54, 26.86];

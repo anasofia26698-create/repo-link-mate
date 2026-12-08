@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isCriticalDate } from "./buyerRules";
 import { listBuyerGoalConfigs } from "./buyer.server";
-import { isGoalMonthEnabled } from "./goalMonthRules";
+import { isMonthBudgetEnabled } from "./goalMonthRules";
 import { FLOW_MONTHS, missingBudgetMessage, purchaseRejection } from "./purchaseValidation";
 import { setRegisteredDailySales, getAutomaticRecoveryForDate, getAutomaticRecoverySummary, getPurchaseLimitForDate, OCTOBER_BASE_BUDGET_CENTS, OCTOBER_TIGHTENING_FACTOR, OCTOBER_TIGHTENING_THRESHOLD } from "./simulationRules";
 export type SharedEntry = {
@@ -375,7 +375,7 @@ export async function listCashFlowMonthBudgets(): Promise<CashFlowMonthBudget[]>
   return (data ?? []).map((row) => {
     const month = String(row.month);
     const budgetCents = buyerTotals.get(month) ?? Number(row.budget_cents);
-    return { month, budgetCents: isGoalMonthEnabled(month, budgetCents, savedSales.get(month) ?? 0) ? budgetCents : 0, buyerParticipations: row.buyer_participations as Record<string, number> | undefined };
+    return { month, budgetCents: isMonthBudgetEnabled(month, budgetCents, savedSales.get(month) ?? 0, buyerTotals.has(month)) ? budgetCents : 0, buyerParticipations: row.buyer_participations as Record<string, number> | undefined };
   });
 }
 
