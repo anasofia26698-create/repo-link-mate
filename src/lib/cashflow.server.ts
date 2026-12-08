@@ -328,14 +328,23 @@ export const AUDIT_PURCHASE_BUDGETS: Readonly<Record<string, number>> = {
   "2026-10": 198260300,
   "2026-11": 189146900,
   "2026-12": 197436800,
-  "2027-01": 139999980,
   "2027-02": 175261300,
 };
 
-export function listAuditPurchaseBudgets() {
+/** Dotação salva no Cadastro de Metas (banco). Os valores fixos acima só servem como reserva para meses sem cadastro. */
+async function savedPurchaseBudgets(): Promise<Record<string, number>> {
+  const { data, error } = await supabaseAdmin.from("cash_flow_month_budgets").select("month,budget_cents");
+  if (error) throw new Error(error.message);
+  const budgets: Record<string, number> = { ...AUDIT_PURCHASE_BUDGETS };
+  for (const row of data ?? []) budgets[String(row.month)] = Number(row.budget_cents);
+  return budgets;
+}
+
+export async function listAuditPurchaseBudgets() {
+  const budgets = await savedPurchaseBudgets();
   return AUDIT_MONTHS
-    .filter((month) => AUDIT_PURCHASE_BUDGETS[month] !== undefined)
-    .map((month) => ({ month, budgetCents: AUDIT_PURCHASE_BUDGETS[month]! }));
+    .filter((month) => budgets[month] !== undefined)
+    .map((month) => ({ month, budgetCents: budgets[month]! }));
 }
 
 export type CashFlowMonthBudget = { month: string; budgetCents: number; buyerParticipations?: Record<string, number> | undefined };
@@ -382,7 +391,8 @@ export async function importComparison(): Promise<ImportComparison> {
     createdAt: row.created_at as string,
   }));
   const budgetMonths = AUDIT_MONTHS;
-  const emptyMonthlyBudgets = budgetMonths.map((month) => ({ month, budgetCents: AUDIT_PURCHASE_BUDGETS[month] ?? 0, totalDebitCents: 0, availableCents: 0, exceededCents: 0, hasImport: false, blocked: month === "2026-09", budgetBlocked: false, budgetExceededCents: 0 }));
+  const purchaseBudgets = await savedPurchaseBudgets();
+  const emptyMonthlyBudgets = budgetMonths.map((month) => ({ month, budgetCents: purchaseBudgets[month] ?? 0, totalDebitCents: 0, availableCents: 0, exceededCents: 0, hasImport: false, blocked: month === "2026-09", budgetBlocked: false, budgetExceededCents: 0 }));
   if (!runs.length) {
     return {
       runs,
@@ -479,7 +489,7 @@ export async function importComparison(): Promise<ImportComparison> {
     .sort((a, b) => b.increaseCents - a.increaseCents) : [];
 
   const monthlyBudgets = budgetMonths.map((month) => {
-    const budgetCents = AUDIT_PURCHASE_BUDGETS[month] ?? 0;
+    const budgetCents = purchaseBudgets[month] ?? 0;
     const totalDebitCents = monthlyTotals.find((item) => item.month === month)?.totalDebitCents ?? 0;
     let availableCents = 0;
     let exceededCents = 0;
