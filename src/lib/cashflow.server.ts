@@ -508,33 +508,11 @@ export async function importComparison(): Promise<ImportComparison> {
   const monthlyBudgets = budgetMonths.map((month) => {
     const budgetCents = purchaseBudgets[month] ?? 0;
     const totalDebitCents = monthlyTotals.find((item) => item.month === month)?.totalDebitCents ?? 0;
-    let availableCents = 0;
-    let exceededCents = 0;
-    const [yearText = "2026", monthText = "01"] = month.split("-");
-    const year = Number(yearText);
-    const monthNumber = Number(monthText);
-    const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      const date = `${month}-${String(day).padStart(2, "0")}`;
-      const originalGoalCents = Math.round(getPurchaseLimitForDate(date).limit * 100);
-      const debitCents = currentFlowValues.get(date) ?? 0;
-      if (month === "2026-09") continue;
-      const recovery = getAutomaticRecoveryForDate(date, currentFlowValues);
-      const octoberOverBudget = month === "2026-10" && totalDebitCents > OCTOBER_BASE_BUDGET_CENTS;
-      const regularGoalCents = date.startsWith("2026-10") && !isCriticalDate(date) && debitCents <= originalGoalCents
-        ? debitCents + (originalGoalCents - debitCents <= OCTOBER_TIGHTENING_THRESHOLD * 100
-          ? 0
-          : Math.round((originalGoalCents - debitCents) * OCTOBER_TIGHTENING_FACTOR))
-        : date >= "2026-11-01" && recovery.applied
-          ? Math.round(recovery.limit * 100)
-          : originalGoalCents;
-      if (octoberOverBudget) {
-        if (debitCents > regularGoalCents) exceededCents += debitCents - regularGoalCents;
-        continue;
-      }
-      if (debitCents < regularGoalCents) availableCents += regularGoalCents - debitCents;
-      if (debitCents > regularGoalCents) exceededCents += debitCents - regularGoalCents;
-    }
+    // Regra da tela: Livre para compra = orçamento de compra − total a pagar do mês.
+    // Se o total passa do orçamento, o excedente aparece em "Limite ultrapassado".
+    const difference = budgetCents - totalDebitCents;
+    const availableCents = Math.max(0, difference);
+    const exceededCents = Math.max(0, -difference);
     const hasImport = Array.from(currentFlowValues.keys()).some((date) => date.startsWith(month));
     const budgetBlocked = month === "2026-10" && totalDebitCents > OCTOBER_BASE_BUDGET_CENTS;
     return { month, budgetCents, totalDebitCents, availableCents, exceededCents, hasImport, blocked: month === "2026-09", budgetBlocked, budgetExceededCents: budgetBlocked ? totalDebitCents - budgetCents : 0 };
