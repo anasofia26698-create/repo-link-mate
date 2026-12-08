@@ -64,6 +64,13 @@
       "when": 1795089441319,
       "tag": "0008_persist_sector_goals_and_safe_browser_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796698013552,
+      "tag": "0009_harden_public_table_access",
+      "breakpoints": true
     }
   ]
 }
