@@ -2,7 +2,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isCriticalDate } from "./buyerRules";
 import { listBuyerGoalConfigs } from "./buyer.server";
 import { isGoalMonthEnabled } from "./goalMonthRules";
-import { missingBudgetMessage, purchaseRejection } from "./purchaseValidation";
+import { FLOW_MONTHS, missingBudgetMessage, purchaseRejection } from "./purchaseValidation";
 import { setRegisteredDailySales, getAutomaticRecoveryForDate, getAutomaticRecoverySummary, getPurchaseLimitForDate, OCTOBER_BASE_BUDGET_CENTS, OCTOBER_TIGHTENING_FACTOR, OCTOBER_TIGHTENING_THRESHOLD } from "./simulationRules";
 export type SharedEntry = {
   id: number;
@@ -117,7 +117,7 @@ export async function replaceImportedEntries(input: {
 
   const recoveryByDate = new Map<string, number>();
   for (const entry of entriesToInsert) recoveryByDate.set(entry.date, (recoveryByDate.get(entry.date) ?? 0) + entry.debit_cents);
-  const automaticRecovery = ["2026-11", "2026-12", "2027-01", "2027-02"]
+  const automaticRecovery = FLOW_MONTHS.filter((month) => month >= "2026-11")
     .map((month) => ({ month, summary: getAutomaticRecoverySummary(month, recoveryByDate) }))
     .filter((item) => item.summary?.applied)
     .map(({ month, summary }) => ({
@@ -323,13 +323,12 @@ export type ImportComparison = {
   }[];
 };
 
-export const AUDIT_MONTHS = ["2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02"] as const;
+export const AUDIT_MONTHS: readonly string[] = FLOW_MONTHS.filter((month) => month >= "2026-09" && month <= "2027-07");
 export const AUDIT_PURCHASE_BUDGETS: Readonly<Record<string, number>> = {
   "2026-09": 190684100,
   "2026-10": 198260300,
   "2026-11": 189146900,
   "2026-12": 197436800,
-  "2027-02": 175261300,
 };
 
 /** Dotação salva no Cadastro de Metas (banco). Os valores fixos acima só servem como reserva para meses sem cadastro. */
@@ -476,7 +475,7 @@ export async function importComparison(): Promise<ImportComparison> {
     ),
   }));
   const periodTotalCents = monthlyTotals.reduce((total, item) => total + item.totalDebitCents, 0);
-  const automaticRecovery = ["2026-11", "2026-12", "2027-01", "2027-02"]
+  const automaticRecovery = FLOW_MONTHS.filter((month) => month >= "2026-11")
     .map((month) => ({ month, summary: getAutomaticRecoverySummary(month, currentFlowValues) }))
     .filter((item) => item.summary?.applied)
     .map(({ month, summary }) => ({

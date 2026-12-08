@@ -195,7 +195,7 @@ export async function syncCashFlowMonthBudget(period: string): Promise<void> {
   const configs = await listBuyerGoalConfigs(period);
   if (!configs.length) return;
   const totalCents = configs.reduce((sum, config) => sum + config.monthlyCents, 0);
-  const { error } = await supabaseAdmin.from("cash_flow_month_budgets").update({ budget_cents: totalCents }).eq("month", period);
+  const { error } = await supabaseAdmin.from("cash_flow_month_budgets").upsert({ month: period, budget_cents: totalCents, updated_at: new Date().toISOString() }, { onConflict: "month" });
   if (error) throw new Error(error.message);
 }
 
