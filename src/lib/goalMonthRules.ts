@@ -5,7 +5,7 @@ export const NOVEMBER_BUDGET_CENTS = 189146900;
 export const DECEMBER_SALES_CENTS = 329061333;
 export const DECEMBER_BUDGET_CENTS = 197436800;
 export const DECEMBER_BUYER_CENTS = [80171070, 64239510, 53026220] as const;
-export const DEFAULT_GOAL_SHARES = [40.61, 32.54, 26.86] as const;
+export const DEFAULT_GOAL_SHARES = [40.6, 32.54, 26.86] as const;
 
 export function isGoalMonthEnabled(month: string, budgetCents: number, savedSalesCents: number) {
   return FLOW_MONTHS.some((item) => item === month) && budgetCents > 0 && (month < "2027-01" || savedSalesCents > 0);
