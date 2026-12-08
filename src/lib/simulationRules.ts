@@ -162,39 +162,81 @@ export type DailyRecovery = {
   budgetCents: number;
 };
 
-/** A partir de novembro, reduz a folga de todos os dias livres do mês. */
+export type RecoveryDay = { date: string; goalCents: number; debitCents: number };
+
+/**
+ * Redistribuição da meta diária (a partir de novembro/2026).
+ * O excesso dos dias que passaram da meta sai inteiro das metas dos demais dias,
+ * proporcionalmente à meta de cada um. Dias críticos participam como doadores e como recebedores.
+ * Nenhum dia fica com meta abaixo do que já foi comprado nele.
+ * Devolve a meta ajustada de cada dia e o excesso que não coube em nenhum dia.
+ */
+export function redistributeDailyGoals(days: readonly RecoveryDay[]): { limitsCents: Map<string, number>; unrecoveredCents: number } {
+  const capacity = new Map<string, number>();
+  let remaining = 0;
+  for (const day of days) {
+    if (day.debitCents > day.goalCents) remaining += day.debitCents - day.goalCents;
+    else capacity.set(day.date, day.goalCents - day.debitCents);
+  }
+  const taken = new Map<string, number>();
+  const freeOf = (date: string) => (capacity.get(date) ?? 0) - (taken.get(date) ?? 0);
+  for (let round = 0; remaining > 0 && round < 100; round += 1) {
+    const active = days.filter((day) => freeOf(day.date) > 0);
+    if (!active.length) break;
+    const weightTotal = active.reduce((sum, day) => sum + day.goalCents, 0);
+    let given = 0;
+    for (const day of active) {
+      const share = Math.min(freeOf(day.date), Math.floor((remaining * day.goalCents) / weightTotal));
+      if (share > 0) {
+        taken.set(day.date, (taken.get(day.date) ?? 0) + share);
+        given += share;
+      }
+    }
+    if (given === 0) {
+      for (const day of active) {
+        if (remaining - given <= 0) break;
+        taken.set(day.date, (taken.get(day.date) ?? 0) + 1);
+        given += 1;
+      }
+    }
+    remaining -= given;
+  }
+  const limitsCents = new Map<string, number>();
+  for (const day of days) limitsCents.set(day.date, day.goalCents - (taken.get(day.date) ?? 0));
+  return { limitsCents, unrecoveredCents: remaining };
+}
+
+function monthRecoveryDays(month: string, debitByDateCents: ReadonlyMap<string, number>): RecoveryDay[] {
+  const [yearText = "0", monthText = "0"] = month.split("-");
+  const daysInMonth = new Date(Date.UTC(Number(yearText), Number(monthText), 0)).getUTCDate();
+  return Array.from({ length: daysInMonth }, (_, index) => {
+    const date = `${month}-${String(index + 1).padStart(2, "0")}`;
+    return { date, goalCents: Math.round(getPurchaseLimitForDate(date).limit * 100), debitCents: debitByDateCents.get(date) ?? 0 };
+  });
+}
+
+/** A partir de novembro, o excesso dos dias que passaram da meta é redistribuído nas metas dos demais dias. */
 export function getAutomaticRecoveryForDate(date: string, debitByDateCents: ReadonlyMap<string, number>): DailyRecovery {
   const baseLimit = getPurchaseLimitForDate(date).limit;
   if (date < "2026-11-01") {
     return { limit: baseLimit, applied: false, pct: 0, totalExceededCents: 0, budgetCents: 0 };
   }
-  const [yearText, monthText] = date.split("-");
-  const year = Number(yearText);
-  const month = Number(monthText);
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  let budgetCents = 0;
-  let totalExceededCents = 0;
-  for (let day = 1; day <= daysInMonth; day += 1) {
-    const currentDate = `${yearText}-${monthText}-${String(day).padStart(2, "0")}`;
-    const dailyGoalCents = Math.round(getPurchaseLimitForDate(currentDate).limit * 100);
-    budgetCents += dailyGoalCents;
-    const debitCents = debitByDateCents.get(currentDate) ?? 0;
-    if (debitCents > dailyGoalCents) totalExceededCents += debitCents - dailyGoalCents;
-  }
+  const days = monthRecoveryDays(date.slice(0, 7), debitByDateCents);
+  const budgetCents = days.reduce((sum, day) => sum + day.goalCents, 0);
+  const totalExceededCents = days.reduce((sum, day) => sum + Math.max(0, day.debitCents - day.goalCents), 0);
   if (!totalExceededCents || !budgetCents) {
     return { limit: baseLimit, applied: false, pct: 0, totalExceededCents, budgetCents };
   }
-  const pct = totalExceededCents / budgetCents;
-  const parsed = new Date(`${date}T12:00:00`);
-  const isCritical = CRITICAL_PAYMENT_DAYS.includes(parsed.getDate() as typeof CRITICAL_PAYMENT_DAYS[number]);
-  const debitCents = debitByDateCents.get(date) ?? 0;
+  const { limitsCents } = redistributeDailyGoals(days);
   const baseLimitCents = Math.round(baseLimit * 100);
-  if (isCritical || debitCents >= baseLimitCents) {
-    return { limit: baseLimit, applied: false, pct, totalExceededCents, budgetCents };
-  }
-  const originalFreeCents = Math.max(0, baseLimitCents - debitCents);
-  const reducedFreeCents = Math.max(0, Math.round(originalFreeCents * (1 - pct)));
-  return { limit: (debitCents + reducedFreeCents) / 100, applied: true, pct, totalExceededCents, budgetCents };
+  const limitCents = limitsCents.get(date) ?? baseLimitCents;
+  return {
+    limit: limitCents / 100,
+    applied: limitCents < baseLimitCents,
+    pct: totalExceededCents / budgetCents,
+    totalExceededCents,
+    budgetCents,
+  };
 }
 
 export function getAutomaticRecoverySummary(month: string, debitByDateCents: ReadonlyMap<string, number>) {
