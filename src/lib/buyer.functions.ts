@@ -5,8 +5,8 @@ import { z } from "zod";
 const passwordSchema = z.object({ password: z.string() });
 
 async function requirePassword(password: string) {
-  const { isBuyerModuleAccessGranted } = await import("./buyerRules");
-  if (!isBuyerModuleAccessGranted(password)) throw new Error("Senha incorreta.");
+  const { isAccessGranted } = await import("./access.server");
+  if (!isAccessGranted(password)) throw new Error("Senha incorreta.");
 }
 
 function currentIp() {

@@ -1,9 +1,3 @@
-export const PURCHASE_ACCESS_PASSWORD = "2606";
-
-export function isPurchaseAccessGranted(password: string): boolean {
-  return password === PURCHASE_ACCESS_PASSWORD;
-}
-
 export function calculatePurchaseBudget(sales: number, cmv: number, initialStock: number, finalStock: number): number {
   return sales * (cmv / 100) + (finalStock - initialStock);
 }

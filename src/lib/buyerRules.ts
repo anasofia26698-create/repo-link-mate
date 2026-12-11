@@ -1,12 +1,7 @@
 /**
  * Configuração e regras do módulo "Comprador".
- * A senha é temporária e fica isolada aqui para troca futura sem mexer no restante do código.
+ * A senha de acesso não fica aqui: é verificada no servidor (src/lib/access.server.ts).
  */
-export const BUYER_MODULE_PASSWORD = "2606";
-
-export function isBuyerModuleAccessGranted(password: string): boolean {
-  return password.trim() === BUYER_MODULE_PASSWORD;
-}
 
 export const BUYERS = ["Marcelo", "Suellen", "Maurício"] as const;
 export type Buyer = (typeof BUYERS)[number];
