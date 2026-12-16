@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { fetchAllRows } from "./supabasePaging";
 import type { Buyer } from "./buyerRules";
 
 export type BuyerIp = { id: number; ipAddress: string; buyer: string };
@@ -112,12 +113,15 @@ export async function buyerForIp(ipAddress: string | undefined): Promise<string 
 }
 
 export async function listBuyerPayments(): Promise<BuyerPayment[]> {
-  const { data, error } = await supabaseAdmin
-    .from("buyer_payments")
-    .select("due_date,buyer,amount_cents,source")
-    .order("due_date", { ascending: true })
-    .limit(50000);
-  if (error) throw new Error(error.message);
+  // Lê todas as linhas em páginas: o servidor devolve no máximo 1000 por consulta.
+  const data = await fetchAllRows((from, to) =>
+    supabaseAdmin
+      .from("buyer_payments")
+      .select("id,due_date,buyer,amount_cents,source")
+      .order("due_date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
   return (data ?? []).map((row) => ({
     date: row.due_date as string,
     buyer: row.buyer as string,

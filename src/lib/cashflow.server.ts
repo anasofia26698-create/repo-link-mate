@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isCriticalDate } from "./buyerRules";
 import { listBuyerGoalConfigs } from "./buyer.server";
+import { fetchAllRows } from "./supabasePaging";
 import { isMonthBudgetEnabled } from "./goalMonthRules";
 import { FLOW_MONTHS, missingBudgetMessage, purchaseRejection } from "./purchaseValidation";
 import { setRegisteredDailySales, getAutomaticRecoveryForDate, getAutomaticRecoverySummary, getPurchaseLimitForDate, OCTOBER_BASE_BUDGET_CENTS, OCTOBER_TIGHTENING_FACTOR, OCTOBER_TIGHTENING_THRESHOLD } from "./simulationRules";
@@ -422,12 +423,14 @@ export async function importComparison(): Promise<ImportComparison> {
   }
 
   const runIds = runs.map((run) => run.id);
-  const { data: rows, error: rowsError } = await supabaseAdmin
-    .from("cash_flow_import_entries")
-    .select("import_run_id,date,debit_cents")
-    .in("import_run_id", runIds)
-    .limit(100000);
-  if (rowsError) throw new Error(rowsError.message);
+  const rows = await fetchAllRows((from, to) =>
+    supabaseAdmin
+      .from("cash_flow_import_entries")
+      .select("id,import_run_id,date,debit_cents")
+      .in("import_run_id", runIds)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
   const byRun = new Map<number, Map<string, number>>();
   for (const run of runs) byRun.set(run.id, new Map());
