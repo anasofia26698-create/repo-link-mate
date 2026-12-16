@@ -220,7 +220,9 @@ function HomePage() {
     const debtsWithoutBuyerCents = monthlyBudgetSummary.totalDebitCents - buyerBoughtCents;
     const rawMonthBalanceCents = monthlyBudgetSummary.budgetCents - monthlyBudgetSummary.totalDebitCents;
     const reconciliationCents = rows.reduce((total, row) => total + row.balanceCents, 0) + unassignedBudgetCents - debtsWithoutBuyerCents;
-    return { rows, positiveTotal, buyerBudgetCents, buyerBoughtCents, unassignedBudgetCents, debtsWithoutBuyerCents, rawMonthBalanceCents, reconciliationCents };
+    // Mês estourado: nenhum comprador tem saldo para distribuir, mesmo que o próprio orçamento sobre.
+    const monthExceeded = rawMonthBalanceCents <= 0;
+    return { rows, positiveTotal, buyerBudgetCents, buyerBoughtCents, unassignedBudgetCents, debtsWithoutBuyerCents, rawMonthBalanceCents, reconciliationCents, monthExceeded };
   }, [buyerOverview.data, monthlyBudgetSummary, selectedFlowMonth]);
   const buyerDailyRows = useMemo(() => {
     const [yearText, monthText] = selectedFlowMonth.split("-");
@@ -706,8 +708,12 @@ function HomePage() {
                     <span>{row.buyer}</span>
                     <small>Orçamento: {money(row.budgetCents / 100)}</small>
                     <small>Compras: {money(row.boughtCents / 100)}</small>
-                    <strong className={row.balanceCents >= 0 ? "green-text" : "red-text"}>
-                      {row.balanceCents >= 0 ? `Saldo ${money(row.balanceCents / 100)}` : `Estourou em ${money(Math.abs(row.balanceCents) / 100)}`}
+                    <strong className={row.balanceCents >= 0 && !buyerBudgetRows.monthExceeded ? "green-text" : "red-text"}>
+                      {row.balanceCents < 0
+                        ? `Ultrapassou em ${money(Math.abs(row.balanceCents) / 100)}`
+                        : buyerBudgetRows.monthExceeded
+                          ? "Saldo R$ 0,00 · mês ultrapassado"
+                          : `Saldo ${money(row.balanceCents / 100)}`}
                     </strong>
                   </div>
                 ))}
